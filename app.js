@@ -134,6 +134,21 @@ function parseScannedContent(text) {
     console.log("QR parse: Not a JSON string", e);
   }
 
+  // 1.5 Special Atlassian Asset URL Sniffer (Query Parameter Priority)
+  if (trimmed.includes(".atlassian.net") && (trimmed.includes("objectId=") || trimmed.includes("selectedObjectId="))) {
+    try {
+      const urlObj = new URL(trimmed);
+      const objId = urlObj.searchParams.get("objectId") || urlObj.searchParams.get("selectedObjectId");
+      if (objId && /^[0-9]+$/.test(objId)) {
+        result.id = "smm" + objId;
+        result.serial = trimmed; // Keep full URL as fallback serial
+        return result;
+      }
+    } catch (e) {
+      console.log("QR parse: Atlassian specific query sniffer exception", e);
+    }
+  }
+
   // 2. Try URL query parameters
   if (trimmed.includes("=") || trimmed.includes("&")) {
     try {
@@ -143,19 +158,22 @@ function parseScannedContent(text) {
       }
       const params = new URLSearchParams(queryStr);
       
-      if (params.has("id")) result.id = params.get("id");
-      if (params.has("name")) result.name = params.get("name");
-      if (params.has("category")) result.category = params.get("category");
-      if (params.has("serial")) result.serial = params.get("serial");
-      if (params.has("serialNumber")) result.serial = params.get("serialNumber");
-      if (params.has("location")) result.location = params.get("location");
-      if (params.has("condition")) result.condition = params.get("condition");
-      if (params.has("cpu")) result.cpu = params.get("cpu");
-      if (params.has("ram")) result.ram = params.get("ram");
-      if (params.has("storage")) result.storage = params.get("storage");
-      if (params.has("os")) result.os = params.get("os");
+      let foundParams = false;
+      if (params.has("id")) { result.id = params.get("id"); foundParams = true; }
+      if (params.has("name")) { result.name = params.get("name"); foundParams = true; }
+      if (params.has("category")) { result.category = params.get("category"); foundParams = true; }
+      if (params.has("serial")) { result.serial = params.get("serial"); foundParams = true; }
+      if (params.has("serialNumber")) { result.serial = params.get("serialNumber"); foundParams = true; }
+      if (params.has("location")) { result.location = params.get("location"); foundParams = true; }
+      if (params.has("condition")) { result.condition = params.get("condition"); foundParams = true; }
+      if (params.has("cpu")) { result.cpu = params.get("cpu"); foundParams = true; }
+      if (params.has("ram")) { result.ram = params.get("ram"); foundParams = true; }
+      if (params.has("storage")) { result.storage = params.get("storage"); foundParams = true; }
+      if (params.has("os")) { result.os = params.get("os"); foundParams = true; }
       
-      return result;
+      if (foundParams) {
+        return result;
+      }
     } catch (e) {
       console.log("QR parse: Not query parameters", e);
     }
